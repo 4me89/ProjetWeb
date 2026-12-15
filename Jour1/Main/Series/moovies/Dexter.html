@@ -14,8 +14,39 @@
         </nav>
     </header>
 
-    <main class="series">
+    <main class="page-serie" data-serie-id="3">
         <h2>Dexter</h2>
+
+        <section>
+            <h3>Critiques</h3>
+            <div id="liste-critiques">Chargement...</div>
+        </section>
+
+        <section>
+            <h3>Ecrire une critique</h3>
+            <form id="form-critique">
+                <label for="titre">Titre</label>
+                <input type="text" id="titre" name="titre" maxlength="50" required>
+
+                <label for="note">Note</label>
+                <select id="note" name="note" required>
+                    <option value="5">5</option>
+                    <option value="4">4</option>
+                    <option value="3">3</option>
+                    <option value="2">2</option>
+                    <option value="1">1</option>
+                    <option value="0">0</option>
+                </select>
+
+                <label for="contenu">Critique</label>
+                <textarea id="contenu" name="contenu" rows="4" required></textarea>
+
+                <button type="submit">Publier</button>
+                <p id="message-critique"></p>
+            </form>
+        </section>
     </main>
+
+    <script src="../commentaires.js"></script>
 </body>
 </html>

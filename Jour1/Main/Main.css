@@ -28,6 +28,37 @@ nav a {
     padding: 20px;
 }
 
+.page-serie {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.critique {
+    background-color: rgb(30, 30, 30);
+    padding: 10px 15px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+}
+
+.critique h4 {
+    margin: 0 0 5px;
+}
+
+#form-critique {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#form-critique input,
+#form-critique select,
+#form-critique textarea,
+#form-critique button {
+    font-size: 16px;
+    padding: 8px;
+}
+
 .series img {
     width: 100%;
     max-width: 300px;

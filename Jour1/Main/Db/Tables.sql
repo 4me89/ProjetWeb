@@ -9,6 +9,11 @@ CREATE TABLE `User` (
     role ENUM('user','critique','admin') NOT NULL DEFAULT 'user'
 );
 
+CREATE TABLE `Serie` (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    titre varchar(100) NOT NULL UNIQUE
+);
+
 CREATE TABLE `Critique` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     Title varchar(50) NOT NULL,
@@ -16,7 +21,9 @@ CREATE TABLE `Critique` (
     Note int NOT NULL CHECK (Note BETWEEN 0 AND 5),
     Date_Creation date NOT NULL,
     id_user int NOT NULL,
-    FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE
+    id_serie int NOT NULL,
+    FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_serie) REFERENCES `Serie`(id) ON DELETE CASCADE
 );
 
 CREATE TABLE `Categorie`(
@@ -41,3 +48,8 @@ CREATE TABLE `Critique_Categorie` (
     FOREIGN KEY (id_categorie) REFERENCES `Categorie`(id) ON DELETE CASCADE
 );
 
+
+INSERT INTO `Serie` (id, titre) VALUES
+    (1, 'You'),
+    (2, 'The Boys'),
+    (3, 'Dexter');
