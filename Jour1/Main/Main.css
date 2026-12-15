@@ -1,7 +1,8 @@
 body {
     margin: 0;
-    background-color: rgb(55, 52, 52);
+    background-color: rgb(20, 20, 20);
     color: whitesmoke;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
 nav {
@@ -28,39 +29,187 @@ nav a {
     padding: 20px;
 }
 
-.page-serie {
-    max-width: 700px;
-    margin: 0 auto;
-    padding: 20px;
-}
-
-.critique {
-    background-color: rgb(30, 30, 30);
-    padding: 10px 15px;
-    margin-bottom: 10px;
-    border-radius: 6px;
-}
-
-.critique h4 {
-    margin: 0 0 5px;
-}
-
-#form-critique {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-#form-critique input,
-#form-critique select,
-#form-critique textarea,
-#form-critique button {
-    font-size: 16px;
-    padding: 8px;
-}
-
 .series img {
     width: 100%;
     max-width: 300px;
     height: auto;
+}
+
+.bouton {
+    display: inline-block;
+    background-color: rgb(229, 9, 20);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 22px;
+    font-size: 16px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.bouton:hover {
+    background-color: rgb(193, 7, 16);
+}
+
+.hero {
+    min-height: 70vh;
+    display: flex;
+    align-items: flex-end;
+    padding: 40px;
+    background:
+        linear-gradient(to top, rgb(20, 20, 20) 5%, rgba(20, 20, 20, 0.4) 60%, rgba(20, 20, 20, 0.7)),
+        var(--hero-img) center / cover no-repeat,
+        rgb(45, 45, 45);
+}
+
+.hero-contenu {
+    max-width: 600px;
+}
+
+.hero h2 {
+    font-size: 56px;
+    margin: 0 0 10px;
+}
+
+.hero-infos {
+    color: rgb(190, 190, 190);
+    font-size: 16px;
+    margin: 0 0 15px;
+}
+
+.hero-desc {
+    font-size: 18px;
+    line-height: 1.5;
+    margin: 0 0 25px;
+}
+
+.critiques {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px 40px 60px;
+}
+
+.critiques h3 {
+    font-size: 26px;
+}
+
+.boite-critique {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: rgb(35, 35, 35);
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+}
+
+.boite-critique input[type="text"],
+.boite-critique textarea {
+    background-color: rgb(20, 20, 20);
+    color: whitesmoke;
+    border: 1px solid rgb(80, 80, 80);
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.boite-bas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#message-critique {
+    margin: 0;
+    color: rgb(190, 190, 190);
+}
+
+.etoiles {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.etoiles input {
+    position: absolute;
+    opacity: 0;
+}
+
+.etoiles label {
+    font-size: 28px;
+    color: rgb(90, 90, 90);
+    cursor: pointer;
+}
+
+.etoiles input:checked ~ label,
+.etoiles label:hover,
+.etoiles label:hover ~ label {
+    color: gold;
+}
+
+.etoiles input:focus-visible + label {
+    outline: 2px solid whitesmoke;
+}
+
+.critique {
+    display: flex;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid rgb(50, 50, 50);
+}
+
+.avatar {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: rgb(229, 9, 20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.critique-entete {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.critique-entete small {
+    color: rgb(150, 150, 150);
+}
+
+.critique-note {
+    color: gold;
+}
+
+.critique h4 {
+    margin: 5px 0;
+    font-size: 17px;
+}
+
+.critique p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .hero {
+        padding: 20px;
+        min-height: 55vh;
+    }
+
+    .hero h2 {
+        font-size: 38px;
+    }
+
+    .critiques {
+        padding: 20px;
+    }
 }

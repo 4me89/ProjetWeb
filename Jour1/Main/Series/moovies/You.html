@@ -14,36 +14,36 @@
         </nav>
     </header>
 
-    <main class="page-serie" data-serie-id="1">
-        <h2>You</h2>
-
-        <section>
-            <h3>Critiques</h3>
-            <div id="liste-critiques">Chargement...</div>
+    <main data-serie-id="1">
+        <section class="hero" style="--hero-img: url('../img/You.jpg')">
+            <div class="hero-contenu">
+                <h2>You</h2>
+                <p class="hero-infos">2018 &middot; Thriller &middot; <span id="note-moyenne">pas encore not&eacute;e</span></p>
+                <p class="hero-desc">Joe Goldberg, un libraire en apparence ordinaire, devient obs&eacute;d&eacute; par les femmes qu&#39;il aime, jusqu&#39;&agrave; faire dispara&icirc;tre tous ceux qui se mettent en travers de son chemin.</p>
+                <a href="#critiques" class="bouton">Voir les critiques</a>
+            </div>
         </section>
 
-        <section>
-            <h3>Ecrire une critique</h3>
-            <form id="form-critique">
-                <label for="titre">Titre</label>
-                <input type="text" id="titre" name="titre" maxlength="50" required>
+        <section id="critiques" class="critiques">
+            <h3>Critiques <span id="nb-critiques"></span></h3>
 
-                <label for="note">Note</label>
-                <select id="note" name="note" required>
-                    <option value="5">5</option>
-                    <option value="4">4</option>
-                    <option value="3">3</option>
-                    <option value="2">2</option>
-                    <option value="1">1</option>
-                    <option value="0">0</option>
-                </select>
-
-                <label for="contenu">Critique</label>
-                <textarea id="contenu" name="contenu" rows="4" required></textarea>
-
-                <button type="submit">Publier</button>
-                <p id="message-critique"></p>
+            <form id="form-critique" class="boite-critique">
+                <div class="etoiles">
+                        <input type="radio" id="note5" name="note" value="5" required><label for="note5" title="5/5">&#9733;</label>
+                        <input type="radio" id="note4" name="note" value="4" required><label for="note4" title="4/5">&#9733;</label>
+                        <input type="radio" id="note3" name="note" value="3" required><label for="note3" title="3/5">&#9733;</label>
+                        <input type="radio" id="note2" name="note" value="2" required><label for="note2" title="2/5">&#9733;</label>
+                        <input type="radio" id="note1" name="note" value="1" required><label for="note1" title="1/5">&#9733;</label>
+                </div>
+                <input type="text" name="titre" placeholder="Titre de ta critique" maxlength="50" required>
+                <textarea name="contenu" rows="3" placeholder="Qu'as-tu pens&eacute; de You ?" required></textarea>
+                <div class="boite-bas">
+                    <p id="message-critique"></p>
+                    <button type="submit" class="bouton">Publier</button>
+                </div>
             </form>
+
+            <div id="liste-critiques">Chargement...</div>
         </section>
     </main>
 

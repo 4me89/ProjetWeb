@@ -1,5 +1,6 @@
 const express = require('express');
 const session = require('express-session');
+const bcrypt = require('bcryptjs');
 const path = require('path');
 const db = require('./db');
 const app = express();
@@ -14,7 +15,6 @@ app.use(session({
     saveUninitialized: false
 }));
 
-// Pages du site (on ne sert que ces dossiers, pas Backend/ ni Db/)
 app.use('/LoginPage', express.static(path.join(FRONT, 'LoginPage')));
 app.use('/Series', express.static(path.join(FRONT, 'Series')));
 app.get(['/', '/Main.html'], (req, res) => {
@@ -24,16 +24,63 @@ app.get('/Main.css', (req, res) => {
     res.sendFile(path.join(FRONT, 'Main.css'));
 });
 
-app.post('/login', (req, res) => {
+app.post('/login', async (req, res) => {
     const email = req.body.email;
     const password = req.body.password;
+
     if (!email || !password) {
         return res.send('Veuillez remplir les champs.');
     }
-    res.send('Formulaire bien recu !');
+
+    try {
+        const [users] = await db.query('SELECT * FROM `User` WHERE email = ?', [email]);
+        const user = users[0];
+
+        if (!user || !(await bcrypt.compare(password, user.password))) {
+            return res.send('Email ou mot de passe incorrect.');
+        }
+
+        req.session.regenerate((err) => {
+            if (err) {
+                return res.send('Erreur serveur.');
+            }
+            req.session.userId = user.id;
+            req.session.pseudo = user.pseudo;
+            req.session.role = user.role;
+            res.redirect('/');
+        });
+    } catch (err) {
+        console.error(err);
+        res.send('Erreur serveur.');
+    }
 });
 
-// Liste des critiques d'une serie
+app.get('/logout', (req, res) => {
+    req.session.destroy(() => {
+        res.redirect('/');
+    });
+});
+
+app.post('/inscription', async (req, res) => {
+    const pseudo = req.body.pseudo;
+    const email = req.body.email;
+    const password = req.body.password;
+    const password2 = req.body.password2;
+
+    if (password !== password2) {
+        return res.send('Les mots de passe ne sont pas identiques.');
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+
+    try {
+        await db.query('INSERT INTO `User` (pseudo, email, password) VALUES (?, ?, ?)', [pseudo, email, hash]);
+        res.redirect('/LoginPage/LoginPage.html');
+    } catch (err) {
+        res.send('Ce pseudo ou cet email est déjà utilisé.');
+    }
+});
+
 app.get('/api/series/:id/critiques', async (req, res) => {
     try {
         const [critiques] = await db.query(
@@ -51,7 +98,6 @@ app.get('/api/series/:id/critiques', async (req, res) => {
     }
 });
 
-// Ajouter une critique (il faut etre connecte)
 app.post('/api/series/:id/critiques', async (req, res) => {
     if (!req.session.userId) {
         return res.status(401).json({ erreur: 'Connecte-toi pour publier une critique.' });

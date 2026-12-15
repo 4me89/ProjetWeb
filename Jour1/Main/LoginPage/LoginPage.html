@@ -4,24 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Connexion</title>
+  <link rel="stylesheet" href="../Main.css"/>
   <link rel="stylesheet" href="Login.css"/>
 </head>
 <body>
+  <header>
+    <nav>
+      <h1> ZigZag </h1>
+      <a href="../Main.html">Accueil</a>
+    </nav>
+  </header>
 
-  <h2>Connexion</h2>
-
-  <form action="/login" method="post">
+  <form class="carte" action="/login" method="post">
+    <h2>Connexion</h2>
     <div>
       <label for="email">Adresse e-mail :</label><br>
       <input type="email" id="email" name="email" required>
     </div>
-    <br>
     <div>
       <label for="password">Mot de passe :</label><br>
       <input type="password" id="password" name="password" required>
     </div>
     <br>
-    <button type="submit">Se connecter</button>
+    <button type="submit" class="bouton">Se connecter</button>
+    <p>Pas de compte ? <a href="Inscription.html">S'inscrire</a></p>
   </form>
 
 </body>

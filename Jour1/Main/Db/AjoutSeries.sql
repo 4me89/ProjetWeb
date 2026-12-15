@@ -1,4 +1,3 @@
--- A lancer UNE fois sur la base deja creee (ajoute les series + le lien critique -> serie)
 USE revieweo;
 
 CREATE TABLE IF NOT EXISTS `Serie` (

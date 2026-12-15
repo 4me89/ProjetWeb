@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription</title>
+  <link rel="stylesheet" href="../Main.css"/>
+  <link rel="stylesheet" href="Login.css"/>
+</head>
+<body>
+  <header>
+    <nav>
+      <h1> ZigZag </h1>
+      <a href="LoginPage.html">Connexion</a>
+    </nav>
+  </header>
+
+  <form class="carte" action="/inscription" method="post">
+    <h2>Inscription</h2>
+    <div>
+      <label for="pseudo">Pseudo :</label><br>
+      <input type="text" id="pseudo" name="pseudo" maxlength="12" required>
+    </div>
+    <div>
+      <label for="email">Adresse e-mail :</label><br>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <div>
+      <label for="password">Mot de passe :</label><br>
+      <input type="password" id="password" name="password" minlength="8" required>
+    </div>
+    <div>
+      <label for="password2">Confirmer le mot de passe :</label><br>
+      <input type="password" id="password2" name="password2" minlength="8" required>
+    </div>
+    <br>
+    <button type="submit" class="bouton">S'inscrire</button>
+    <p>Déjà un compte ? <a href="LoginPage.html">Se connecter</a></p>
+  </form>
+
+</body>
+</html>
