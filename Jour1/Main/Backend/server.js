@@ -1,23 +1,129 @@
+require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
+const auth = require('./auth');
 const app = express();
 const PORT = 3000;
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 3600000
+    }
+}));
 app.use('/LoginPage', express.static(
     path.join(__dirname, '../LoginPage')
 ));
 app.get('/', (req, res) => {
+    if (req.session.user) {
+        return res.redirect('/Main.html');
+    }
     res.redirect('/LoginPage/LoginPage.html');
 });
-app.post('/login', (req, res) => {
-    const email = req.body.email;
-    const password = req.body.password;
-    if (!email || !password) {
-        return res.send('Veuillez remplir les champs.');
-    }
-    res.send('Formulaire bien recu !');
+// Inscription
+app.get('/register', (req, res) => {
+    res.sendFile(path.join(__dirname, 'register.html'));
 });
-app.listen(PORT, () => {
+app.post('/register', async (req, res) => {
+    const { pseudo, email, password } = req.body;
+    if (typeof pseudo !== 'string' ||
+        typeof email !== 'string' ||
+        typeof password !== 'string') {
+        return res.status(400).send('Champs invalides');
+    }
+    if (!pseudo.trim() || pseudo.length > 12 ||
+        !email.includes('@') || email.length > 255 ||
+        password.length < 8 ||
+        Buffer.byteLength(password, 'utf8') > 72) {
+        return res.status(400).send('Informations invalides');
+    }
+    try {
+        await auth.register(pseudo.trim(), email.trim(), password);
+        res.redirect('/');
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).send('Email ou pseudo deja utilise');
+        }
+        res.status(500).send('Erreur inscription');
+    }
+});
+// Connexion
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    if (typeof email !== 'string' ||
+        typeof password !== 'string') {
+        return res.status(400).send('Champs invalides');
+    }
+    try {
+        const user = await auth.login(email, password);
+        if (!user) {
+            return res.redirect('/LoginPage/ErrorPage.html');
+        }
+        req.session.regenerate((error) => {
+            if (error) {
+                return res.status(500).send('Erreur session');
+            }
+            req.session.user = user;
+            req.session.save((error) => {
+                if (error) {
+                    return res.status(500).send('Erreur session');
+                }
+                res.redirect('/Main.html');
+            });
+        });
+
+    } catch (error) {
+        res.status(500).send('Erreur connexion');
+    }
+});
+// Page principale
+app.get('/Main.html', (req, res) => {
+    if (!req.session.user) {
+        return res.redirect('/');
+    }
+    res.sendFile(path.join(__dirname, '../Main.html'));
+});
+app.get('/Main.css', (req, res) => {
+    res.sendFile(path.join(__dirname, '../Main.css'));
+});
+// Informations utilisateur
+app.get('/me', (req, res) => {
+    if (!req.session.user) {
+        return res.status(401).send('Non connecte');
+    }
+
+    res.json(req.session.user);
+});
+// Deconnexion
+app.post('/logout', (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).send('Erreur deconnexion');
+        }
+        res.clearCookie('connect.sid');
+        res.redirect('/');
+    });
+});
+app.get('/test-logout', (req, res) => {
+    res.send(`
+        <form action="/logout" method="post">
+            <button type="submit">Se deconnecter</button>
+        </form>
+    `);
+});
+app.get('/deconnexion', (req, res) => {
+    res.send(`
+        <form action="/logout" method="post">
+            <button type="submit">Se deconnecter</button>
+        </form>
+    `);
+});
+app.listen(PORT, '127.0.0.1', () => {
     console.log('Serveur lance sur http://localhost:3000');
 });
