@@ -1,0 +1,16 @@
+nav h1 {
+    text-align: center;
+    background-color: rgb(10, 15, 10);
+    padding-top: 20px ;
+    padding-bottom: 20px;
+    color: whitesmoke;
+}
+body {
+    background-color: rgb(55, 52, 52);
+}
+body img {
+    height: auto; 
+    width: auto; 
+    max-width: 300px; 
+    max-height: 300px;
+}
