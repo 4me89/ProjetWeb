@@ -1,16 +1,35 @@
-nav h1 {
-    text-align: center;
-    background-color: rgb(10, 15, 10);
-    padding-top: 20px ;
-    padding-bottom: 20px;
+body {
+    margin: 0;
+    background-color: rgb(55, 52, 52);
     color: whitesmoke;
 }
-body {
-    background-color: rgb(55, 52, 52);
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgb(10, 15, 10);
+    padding: 20px;
 }
-body img {
-    height: auto; 
-    width: auto; 
-    max-width: 300px; 
-    max-height: 300px;
+
+nav h1 {
+    margin: 0;
+    color: whitesmoke;
+}
+
+nav a {
+    color: whitesmoke;
+}
+
+.series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px;
+}
+
+.series img {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
 }
