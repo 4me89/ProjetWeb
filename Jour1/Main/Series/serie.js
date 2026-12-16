@@ -2,6 +2,8 @@ const params = new URLSearchParams(window.location.search);
 const id = params.get('id');
 
 let nom = '';
+let moi = null;
+let listeCritiques = [];
 
 async function afficherSerie() {
     const reponse = await fetch('/api/tmdb/series/' + id);
@@ -11,6 +13,9 @@ async function afficherSerie() {
         document.querySelector('main').innerHTML = '<h1>Serie introuvable</h1>';
         return;
     }
+
+    const reponseMoi = await fetch('/me');
+    moi = await reponseMoi.json();
 
     nom = serie.name;
     document.getElementById('titre').textContent = serie.name;
@@ -53,6 +58,7 @@ async function afficherVotesSerie() {
 async function afficherCritiques() {
     const reponse = await fetch('/api/series/' + id + '/critiques');
     const critiques = await reponse.json();
+    listeCritiques = critiques;
 
     const liste = document.getElementById('liste');
     liste.innerHTML = '';
@@ -75,6 +81,15 @@ async function afficherCritiques() {
                 <button class="${classeBouton(critique.monVote, 'dislike')}" onclick="voterCritique(${critique.id}, 'dislike')">👎 ${critique.dislikes}</button>
             </div>
         `);
+
+        if (critique.id_user == moi.id || moi.role == 'admin') {
+            li.insertAdjacentHTML('beforeend', `
+                <div class="mt-2">
+                    <button class="btn btn-outline-warning btn-sm me-2" onclick="modifierCritique(${critique.id})">Modifier</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="supprimerCritique(${critique.id})">Supprimer</button>
+                </div>
+            `);
+        }
         liste.append(li);
     }
 }
@@ -104,6 +119,41 @@ async function voterCritique(idCritique, type) {
         afficherCritiques();
     } else {
         window.location = '/';
+    }
+}
+
+async function modifierCritique(idCritique) {
+    let critique = null;
+    for (const c of listeCritiques) {
+        if (c.id == idCritique) {
+            critique = c;
+        }
+    }
+
+    const titre = prompt('Titre :', critique.Title);
+    const contenu = prompt('Ton avis :', critique.Content);
+    const note = prompt('Note (1 a 5) :', critique.Note);
+    if (!titre || !contenu || !note) {
+        return;
+    }
+
+    const reponse = await fetch('/api/critiques/' + idCritique, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titre: titre, contenu: contenu, note: note })
+    });
+
+    if (reponse.ok) {
+        afficherCritiques();
+    } else {
+        alert(await reponse.text());
+    }
+}
+
+async function supprimerCritique(idCritique) {
+    if (confirm('Supprimer cette critique ?')) {
+        await fetch('/api/critiques/' + idCritique, { method: 'DELETE' });
+        afficherCritiques();
     }
 }
 

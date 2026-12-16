@@ -44,7 +44,7 @@ app.get('/register', (req, res) => {
 app.post('/register', async (req, res) => {
     const { pseudo, email, password, password2 } = req.body;
 
-    if (!pseudo || !email || !password || password.length < 8) {
+    if (!pseudo || !email || !email.includes('@') || !password || password.length < 8) {
         return res.send('Informations invalides. <a href="/register">Retour</a>');
     }
 
@@ -72,7 +72,7 @@ app.post('/login', async (req, res) => {
     try {
         const user = await auth.login(email, password);
         if (!user) {
-            return res.redirect('/LoginPage/ErrorPage.html');
+            return res.redirect('/LoginPage/LoginPage.html?erreur');
         }
         req.session.regenerate((error) => {
             if (error) {
@@ -126,7 +126,7 @@ app.use('/api', connecte);
 app.use('/api/admin', admin);
 
 app.get('/api/series/:id/critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.Title, c.Content, c.Note, c.epingle, u.pseudo, cat.name AS categorie, "
+    const sql = "SELECT c.id, c.id_user, c.Title, c.Content, c.Note, c.epingle, u.pseudo, cat.name AS categorie, "
         + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
         + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes, "
         + "(SELECT type FROM `Like` WHERE id_critique = c.id AND id_user = ?) AS monVote "
@@ -143,6 +143,10 @@ app.get('/api/series/:id/critiques', async (req, res) => {
 app.post('/api/series/:id/critiques', async (req, res) => {
     const { serie, titre, note, contenu, categorie } = req.body;
 
+    if (!titre || !contenu || note < 1 || note > 5) {
+        return res.status(400).send('Titre, critique et note obligatoires');
+    }
+
     await db.query('INSERT IGNORE INTO Serie (id, titre) VALUES (?, ?)', [req.params.id, serie]);
     const [resultat] = await db.query(
         'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
@@ -152,6 +156,37 @@ app.post('/api/series/:id/critiques', async (req, res) => {
         'INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)',
         [resultat.insertId, categorie]
     );
+    res.send('ok');
+});
+
+async function peutModifier(req) {
+    const [critiques] = await db.query('SELECT id_user FROM Critique WHERE id = ?', [req.params.id]);
+    if (critiques.length == 0) {
+        return false;
+    }
+    return critiques[0].id_user == req.session.user.id || req.session.user.role == 'admin';
+}
+
+app.put('/api/critiques/:id', async (req, res) => {
+    const { titre, contenu, note } = req.body;
+
+    if (!titre || !contenu || note < 1 || note > 5) {
+        return res.status(400).send('Informations invalides');
+    }
+    if (!(await peutModifier(req))) {
+        return res.status(403).send('Tu ne peux pas modifier cette critique');
+    }
+
+    await db.query('UPDATE Critique SET Title = ?, Content = ?, Note = ? WHERE id = ?', [titre, contenu, note, req.params.id]);
+    res.send('ok');
+});
+
+app.delete('/api/critiques/:id', async (req, res) => {
+    if (!(await peutModifier(req))) {
+        return res.status(403).send('Tu ne peux pas supprimer cette critique');
+    }
+
+    await db.query('DELETE FROM Critique WHERE id = ?', [req.params.id]);
     res.send('ok');
 });
 

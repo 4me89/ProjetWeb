@@ -13,6 +13,7 @@
 
   <div class="container py-5" style="max-width: 400px;">
     <h2 class="mb-4">Connexion</h2>
+    <div id="erreur" class="alert alert-danger d-none">Email ou mot de passe incorrect</div>
     <form action="/login" method="post">
       <label for="email" class="form-label">Adresse e-mail</label>
       <input type="email" id="email" name="email" class="form-control mb-3" required>
@@ -24,5 +25,11 @@
     </form>
     <p class="mt-3">Pas de compte ? <a href="/register">S'inscrire</a></p>
   </div>
+
+  <script>
+    if (window.location.search == '?erreur') {
+      document.getElementById('erreur').classList.remove('d-none');
+    }
+  </script>
 </body>
 </html>
