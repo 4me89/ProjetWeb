@@ -20,9 +20,6 @@ app.use('/Series', express.static(path.join(FRONT, 'Series')));
 app.get(['/', '/Main.html'], (req, res) => {
     res.sendFile(path.join(FRONT, 'Main.html'));
 });
-app.get('/Main.css', (req, res) => {
-    res.sendFile(path.join(FRONT, 'Main.css'));
-});
 
 app.post('/login', async (req, res) => {
     const email = req.body.email;
