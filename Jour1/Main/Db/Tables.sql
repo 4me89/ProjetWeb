@@ -35,6 +35,7 @@ CREATE TABLE `Categorie`(
 CREATE TABLE `Like`(
     id_user int NOT NULL,
     id_critique int NOT NULL,
+    type ENUM('like','dislike') NOT NULL,
     PRIMARY KEY (id_user,id_critique),
     FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE,
     FOREIGN KEY (id_critique) REFERENCES `Critique`(id) ON DELETE CASCADE
@@ -49,3 +50,12 @@ CREATE TABLE `Critique_Categorie` (
 );
 
 
+
+CREATE TABLE `Like_Serie`(
+    id_user int NOT NULL,
+    id_serie int NOT NULL,
+    type ENUM('like','dislike') NOT NULL,
+    PRIMARY KEY (id_user,id_serie),
+    FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_serie) REFERENCES `Serie`(id) ON DELETE CASCADE
+);
