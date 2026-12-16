@@ -6,6 +6,7 @@ const auth = require('./auth');
 const db = require('./db');
 const app = express();
 const PORT = 3000;
+
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(session({
@@ -18,52 +19,45 @@ app.use(session({
         maxAge: 3600000
     }
 }));
-app.use('/LoginPage', express.static(
-    path.join(__dirname, '../LoginPage')
-));
-app.use('/Series', express.static(
-    path.join(__dirname, '../Series')
-));
+
+app.use('/LoginPage', express.static(path.join(__dirname, '../LoginPage')));
+app.use('/Series', express.static(path.join(__dirname, '../Series')));
+
 app.get('/', (req, res) => {
     if (req.session.user) {
         return res.redirect('/Main.html');
     }
     res.redirect('/LoginPage/LoginPage.html');
 });
-// Inscription
+
 app.get('/register', (req, res) => {
     res.sendFile(path.join(__dirname, '../LoginPage/Inscription.html'));
 });
+
 app.post('/register', async (req, res) => {
-    const { pseudo, email, password } = req.body;
-    if (typeof pseudo !== 'string' ||
-        typeof email !== 'string' ||
-        typeof password !== 'string') {
-        return res.status(400).send('Champs invalides');
+    const { pseudo, email, password, password2 } = req.body;
+
+    if (!pseudo || !email || !password || password.length < 8) {
+        return res.send('Informations invalides. <a href="/register">Retour</a>');
     }
-    if (!pseudo.trim() || pseudo.length > 12 ||
-        !email.includes('@') || email.length > 255 ||
-        password.length < 8 ||
-        Buffer.byteLength(password, 'utf8') > 72) {
-        return res.status(400).send('Informations invalides');
+    if (password !== password2) {
+        return res.send('Les mots de passe ne sont pas identiques. <a href="/register">Retour</a>');
     }
+
     try {
         await auth.register(pseudo.trim(), email.trim(), password);
         res.redirect('/');
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).send('Email ou pseudo deja utilise');
+            return res.send('Email ou pseudo deja utilise. <a href="/register">Retour</a>');
         }
-        res.status(500).send('Erreur inscription');
+        res.send('Erreur inscription. <a href="/register">Retour</a>');
     }
 });
-// Connexion
+
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
-    if (typeof email !== 'string' ||
-        typeof password !== 'string') {
-        return res.status(400).send('Champs invalides');
-    }
+
     try {
         const user = await auth.login(email, password);
         if (!user) {
@@ -71,90 +65,76 @@ app.post('/login', async (req, res) => {
         }
         req.session.regenerate((error) => {
             if (error) {
-                return res.status(500).send('Erreur session');
+                return res.send('Erreur session');
             }
             req.session.user = user;
-            req.session.save((error) => {
-                if (error) {
-                    return res.status(500).send('Erreur session');
-                }
-                res.redirect('/Main.html');
-            });
+            res.redirect('/Main.html');
         });
-
     } catch (error) {
-        res.status(500).send('Erreur connexion');
+        res.send('Erreur connexion');
     }
 });
-// Page principale
+
 app.get('/Main.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
     }
     res.sendFile(path.join(__dirname, '../Main.html'));
 });
-// Informations utilisateur
+
 app.get('/me', (req, res) => {
     if (!req.session.user) {
         return res.status(401).send('Non connecte');
     }
-
     res.json(req.session.user);
 });
-// Deconnexion
+
 app.post('/logout', (req, res) => {
-    req.session.destroy((error) => {
-        if (error) {
-            return res.status(500).send('Erreur deconnexion');
-        }
-        res.clearCookie('connect.sid');
+    req.session.destroy(() => {
         res.redirect('/');
     });
 });
-app.get('/test-logout', (req, res) => {
-    res.send(`
-        <form action="/logout" method="post">
-            <button type="submit">Se deconnecter</button>
-        </form>
-    `);
-});
-app.get('/deconnexion', (req, res) => {
-    res.send(`
-        <form action="/logout" method="post">
-            <button type="submit">Se deconnecter</button>
-        </form>
-    `);
-});
+
 app.get('/api/series/:id/critiques', async (req, res) => {
-    try {
-        const [critiques] = await db.query(
-            'SELECT c.Title, c.Content, c.Note, c.Date_Creation, u.pseudo FROM Critique c JOIN `User` u ON u.id = c.id_user WHERE c.id_serie = ? ORDER BY c.id DESC',
-            [req.params.id]
-        );
-        res.json(critiques);
-    } catch (error) {
-        res.status(500).json({ erreur: 'Erreur serveur' });
-    }
+    const [critiques] = await db.query(
+        'SELECT c.Title, c.Content, c.Note, u.pseudo FROM Critique c JOIN `User` u ON u.id = c.id_user WHERE c.id_serie = ? ORDER BY c.id DESC',
+        [req.params.id]
+    );
+    res.json(critiques);
 });
+
 app.post('/api/series/:id/critiques', async (req, res) => {
     if (!req.session.user) {
-        return res.status(401).json({ erreur: 'Connecte-toi pour publier une critique.' });
+        return res.status(401).send('Non connecte');
     }
-    const { titre, contenu, note } = req.body;
-    const noteNum = Number(note);
-    if (!titre || !contenu || !Number.isInteger(noteNum) || noteNum < 0 || noteNum > 5) {
-        return res.status(400).json({ erreur: 'Titre, critique et note obligatoires.' });
-    }
-    try {
-        await db.query(
-            'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
-            [titre, contenu, noteNum, req.session.user.id, req.params.id]
-        );
-        res.status(201).json({ ok: true });
-    } catch (error) {
-        res.status(500).json({ erreur: 'Erreur serveur' });
-    }
+
+    const { serie, titre, note, contenu } = req.body;
+
+    await db.query('INSERT IGNORE INTO Serie (id, titre) VALUES (?, ?)', [req.params.id, serie]);
+    await db.query(
+        'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
+        [titre, contenu, note, req.session.user.id, req.params.id]
+    );
+    res.send('ok');
 });
+
+async function tmdb(url) {
+    const reponse = await fetch('https://api.themoviedb.org/3' + url, {
+        headers: { Authorization: 'Bearer ' + process.env.TMDB_TOKEN }
+    });
+    return reponse.json();
+}
+
+app.get('/api/tmdb/populaires', async (req, res) => {
+    const data = await tmdb('/tv/popular?language=fr-FR');
+    res.json(data.results);
+});
+
+app.get('/api/tmdb/series/:id', async (req, res) => {
+    const data = await tmdb('/tv/' + req.params.id + '?language=fr-FR');
+    res.json(data);
+});
+
 app.listen(PORT, '127.0.0.1', () => {
     console.log('Serveur lance sur http://localhost:3000');
 });

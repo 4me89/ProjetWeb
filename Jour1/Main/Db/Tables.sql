@@ -49,7 +49,3 @@ CREATE TABLE `Critique_Categorie` (
 );
 
 
-INSERT INTO `Serie` (id, titre) VALUES
-    (1, 'You'),
-    (2, 'The Boys'),
-    (3, 'Dexter');

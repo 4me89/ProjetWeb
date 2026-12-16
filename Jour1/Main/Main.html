@@ -8,41 +8,17 @@
 </head>
 <body>
     <nav class="navbar bg-black px-3">
-        <a class="navbar-brand fs-3" href="Main.html">ZigZag</a>
+        <a class="navbar-brand fs-3" href="/">ZigZag</a>
         <form action="/logout" method="post"><button type="submit" class="btn btn-outline-light">Déconnexion</button></form>
     </nav>
 
     <main class="container py-4">
-        <h2 class="mb-4">Séries</h2>
-        <div class="row g-4">
-            <div class="col-12 col-md-4">
-                <div class="card">
-                    <img src="Series/img/You.jpg" class="card-img-top" alt="You">
-                    <div class="card-body">
-                        <h3 class="card-title h5">You</h3>
-                        <a href="Series/moovies/You.html" class="btn btn-danger">Voir</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card">
-                    <img src="Series/img/TheBoys.jpg" class="card-img-top" alt="The Boys">
-                    <div class="card-body">
-                        <h3 class="card-title h5">The Boys</h3>
-                        <a href="Series/moovies/TheBoys.html" class="btn btn-danger">Voir</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card">
-                    <img src="Series/img/Dexter.jpg" class="card-img-top" alt="Dexter">
-                    <div class="card-body">
-                        <h3 class="card-title h5">Dexter</h3>
-                        <a href="Series/moovies/Dexter.html" class="btn btn-danger">Voir</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <h2 class="mb-4">Séries populaires</h2>
+        <div id="series" class="row g-4"></div>
     </main>
+
+    <footer class="text-center text-secondary py-4">Données : TMDB</footer>
+
+    <script src="/Series/accueil.js"></script>
 </body>
 </html>

@@ -1,0 +1,57 @@
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+
+let nom = '';
+
+async function afficherSerie() {
+    const reponse = await fetch('/api/tmdb/series/' + id);
+    const serie = await reponse.json();
+
+    nom = serie.name;
+    document.getElementById('titre').textContent = serie.name;
+    document.getElementById('annee').textContent = serie.first_air_date;
+    document.getElementById('resume').textContent = serie.overview;
+    document.getElementById('affiche').src = 'https://image.tmdb.org/t/p/w500' + serie.poster_path;
+}
+
+async function afficherCritiques() {
+    const reponse = await fetch('/api/series/' + id + '/critiques');
+    const critiques = await reponse.json();
+
+    const liste = document.getElementById('liste');
+    liste.innerHTML = '';
+
+    for (const critique of critiques) {
+        const li = document.createElement('li');
+        li.className = 'list-group-item';
+        li.textContent = critique.pseudo + ' : ' + critique.Note + '/5 - ' + critique.Title + ' - ' + critique.Content;
+        liste.append(li);
+    }
+}
+
+const form = document.getElementById('form-critique');
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const reponse = await fetch('/api/series/' + id + '/critiques', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            serie: nom,
+            titre: form.titre.value,
+            note: form.note.value,
+            contenu: form.contenu.value
+        })
+    });
+
+    if (reponse.ok) {
+        form.reset();
+        afficherCritiques();
+    } else {
+        alert('Erreur : tu dois etre connecte');
+    }
+});
+
+afficherSerie();
+afficherCritiques();
