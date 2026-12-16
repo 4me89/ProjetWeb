@@ -11,7 +11,7 @@ CREATE TABLE `User` (
 
 CREATE TABLE `Serie` (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    titre varchar(100) NOT NULL UNIQUE
+    titre varchar(100) NOT NULL
 );
 
 CREATE TABLE `Critique` (
@@ -22,6 +22,7 @@ CREATE TABLE `Critique` (
     Date_Creation date NOT NULL,
     id_user int NOT NULL,
     id_serie int NOT NULL,
+    epingle BOOLEAN NOT NULL DEFAULT FALSE,
     FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE,
     FOREIGN KEY (id_serie) REFERENCES `Serie`(id) ON DELETE CASCADE
 );
@@ -59,3 +60,5 @@ CREATE TABLE `Like_Serie`(
     FOREIGN KEY (id_user) REFERENCES `User`(id) ON DELETE CASCADE,
     FOREIGN KEY (id_serie) REFERENCES `Serie`(id) ON DELETE CASCADE
 );
+
+INSERT INTO Categorie (name) VALUES ('Drame'), ('Comedie'), ('Action'), ('Thriller'), ('Science-fiction'), ('Animation');

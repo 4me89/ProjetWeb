@@ -7,23 +7,47 @@ async function afficherSerie() {
     const reponse = await fetch('/api/tmdb/series/' + id);
     const serie = await reponse.json();
 
+    if (!serie.name) {
+        document.querySelector('main').innerHTML = '<h1>Serie introuvable</h1>';
+        return;
+    }
+
     nom = serie.name;
     document.getElementById('titre').textContent = serie.name;
     document.getElementById('annee').textContent = serie.first_air_date;
     document.getElementById('resume').textContent = serie.overview || 'Pas de description.';
     document.getElementById('affiche').src = 'https://image.tmdb.org/t/p/w500' + serie.poster_path;
+
+    afficherCategories();
+    afficherVotesSerie();
+    afficherCritiques();
+}
+
+async function afficherCategories() {
+    const reponse = await fetch('/api/categories');
+    const categories = await reponse.json();
+
+    const select = document.getElementById('categories');
+    for (const categorie of categories) {
+        select.innerHTML += `<option value="${categorie.id}">${categorie.name}</option>`;
+    }
+}
+
+function classeBouton(monVote, type) {
+    if (monVote == type) {
+        return 'btn btn-light btn-sm me-2';
+    }
+    return 'btn btn-outline-light btn-sm me-2';
 }
 
 async function afficherVotesSerie() {
     const reponse = await fetch('/api/series/' + id + '/votes');
     const votes = await reponse.json();
 
-    const zone = document.getElementById('votes-serie');
-    zone.innerHTML = '';
-
-    const url = '/api/series/' + id + '/vote';
-    zone.append(boutonVote(url, 'like', '👍 ' + votes.likes, afficherVotesSerie, votes.monVote));
-    zone.append(boutonVote(url, 'dislike', '👎 ' + votes.dislikes, afficherVotesSerie, votes.monVote));
+    document.getElementById('votes-serie').innerHTML = `
+        <button class="${classeBouton(votes.monVote, 'like')}" onclick="voterSerie('like')">👍 ${votes.likes}</button>
+        <button class="${classeBouton(votes.monVote, 'dislike')}" onclick="voterSerie('dislike')">👎 ${votes.dislikes}</button>
+    `;
 }
 
 async function afficherCritiques() {
@@ -34,45 +58,53 @@ async function afficherCritiques() {
     liste.innerHTML = '';
 
     for (const critique of critiques) {
+        let texte = critique.pseudo + ' : ' + critique.Note + '/5 - ' + critique.Title + ' - ' + critique.Content;
+        if (critique.categorie) {
+            texte = texte + ' (' + critique.categorie + ')';
+        }
+        if (critique.epingle) {
+            texte = '📌 ' + texte;
+        }
+
         const li = document.createElement('li');
         li.className = 'list-group-item';
-        li.textContent = critique.pseudo + ' : ' + critique.Note + '/5 - ' + critique.Title + ' - ' + critique.Content;
-
-        const boutons = document.createElement('div');
-        boutons.className = 'mt-2';
-        const url = '/api/critiques/' + critique.id + '/vote';
-        boutons.append(boutonVote(url, 'like', '👍 ' + critique.likes, afficherCritiques, critique.monVote));
-        boutons.append(boutonVote(url, 'dislike', '👎 ' + critique.dislikes, afficherCritiques, critique.monVote));
-
-        li.append(boutons);
+        li.textContent = texte;
+        li.insertAdjacentHTML('beforeend', `
+            <div class="mt-2">
+                <button class="${classeBouton(critique.monVote, 'like')}" onclick="voterCritique(${critique.id}, 'like')">👍 ${critique.likes}</button>
+                <button class="${classeBouton(critique.monVote, 'dislike')}" onclick="voterCritique(${critique.id}, 'dislike')">👎 ${critique.dislikes}</button>
+            </div>
+        `);
         liste.append(li);
     }
 }
 
-function boutonVote(url, type, texte, rafraichir, monVote) {
-    const bouton = document.createElement('button');
-    if (monVote === type) {
-        bouton.className = 'btn btn-light btn-sm me-2';
-    } else {
-        bouton.className = 'btn btn-outline-light btn-sm me-2';
-    }
-    bouton.textContent = texte;
-
-    bouton.addEventListener('click', async () => {
-        const reponse = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: type, serie: nom })
-        });
-
-        if (reponse.ok) {
-            rafraichir();
-        } else {
-            window.location = '/';
-        }
+async function voterSerie(type) {
+    const reponse = await fetch('/api/series/' + id + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: type, serie: nom })
     });
 
-    return bouton;
+    if (reponse.ok) {
+        afficherVotesSerie();
+    } else {
+        window.location = '/';
+    }
+}
+
+async function voterCritique(idCritique, type) {
+    const reponse = await fetch('/api/critiques/' + idCritique + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: type })
+    });
+
+    if (reponse.ok) {
+        afficherCritiques();
+    } else {
+        window.location = '/';
+    }
 }
 
 const form = document.getElementById('form-critique');
@@ -87,7 +119,8 @@ form.addEventListener('submit', async (event) => {
             serie: nom,
             titre: form.titre.value,
             note: form.note.value,
-            contenu: form.contenu.value
+            contenu: form.contenu.value,
+            categorie: form.categorie.value
         })
     });
 
@@ -100,5 +133,3 @@ form.addEventListener('submit', async (event) => {
 });
 
 afficherSerie();
-afficherVotesSerie();
-afficherCritiques();
