@@ -17,6 +17,11 @@ async function afficherSerie() {
     const reponseMoi = await fetch('/me');
     moi = await reponseMoi.json();
 
+    if (moi.role == 'user') {
+        document.getElementById('form-critique').classList.add('d-none');
+        document.getElementById('pas-critique').classList.remove('d-none');
+    }
+
     nom = serie.name;
     document.getElementById('titre').textContent = serie.name;
     document.getElementById('annee').textContent = serie.first_air_date;

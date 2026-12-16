@@ -141,6 +141,10 @@ app.get('/api/series/:id/critiques', async (req, res) => {
 });
 
 app.post('/api/series/:id/critiques', async (req, res) => {
+    if (req.session.user.role == 'user') {
+        return res.status(403).send('Seuls les critiques peuvent publier');
+    }
+
     const { serie, titre, note, contenu, categorie } = req.body;
 
     if (!titre || !contenu || note < 1 || note > 5) {
