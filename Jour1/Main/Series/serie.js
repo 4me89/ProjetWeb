@@ -62,13 +62,12 @@ async function afficherVotesSerie() {
 
 async function afficherCritiques() {
     const reponse = await fetch('/api/series/' + id + '/critiques');
-    const critiques = await reponse.json();
-    listeCritiques = critiques;
+    listeCritiques = await reponse.json();
 
     const liste = document.getElementById('liste');
     liste.innerHTML = '';
 
-    for (const critique of critiques) {
+    for (const critique of listeCritiques) {
         let texte = critique.pseudo + ' : ' + critique.Note + '/5 - ' + critique.Title + ' - ' + critique.Content;
         if (critique.categorie) {
             texte = texte + ' (' + critique.categorie + ')';
@@ -183,7 +182,7 @@ form.addEventListener('submit', async (event) => {
         form.reset();
         afficherCritiques();
     } else {
-        window.location = '/';
+        alert(await reponse.text());
     }
 });
 

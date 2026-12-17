@@ -22,7 +22,7 @@ async function afficherUsers() {
 }
 
 async function afficherCritiques() {
-    const reponse = await fetch('/api/admin/critiques');
+    const reponse = await fetch('/api/critiques');
     const critiques = await reponse.json();
 
     const tableau = document.getElementById('critiques');
@@ -68,7 +68,7 @@ async function epingler(id) {
 
 async function supprimerCritique(id) {
     if (confirm('Supprimer cette critique ?')) {
-        await fetch('/api/admin/critiques/' + id, { method: 'DELETE' });
+        await fetch('/api/critiques/' + id, { method: 'DELETE' });
         afficherCritiques();
     }
 }

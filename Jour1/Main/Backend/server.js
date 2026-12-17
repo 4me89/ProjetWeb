@@ -13,22 +13,26 @@ app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        sameSite: 'lax',
-        maxAge: 3600000
-    }
+    cookie: { maxAge: 3600000 }
 }));
 
-app.get('/Series/serie.html', (req, res, next) => {
-    if (!req.session.user) {
-        return res.redirect('/');
+function connecte(req, res, next) {
+    if (req.session.user) {
+        next();
+    } else {
+        res.status(401).send('Non connecte');
     }
-    next();
-});
+}
 
-app.use('/LoginPage', express.static(path.join(__dirname, '../LoginPage')));
-app.use('/Series', express.static(path.join(__dirname, '../Series')));
+function admin(req, res, next) {
+    if (req.session.user.role == 'admin') {
+        next();
+    } else {
+        res.status(403).send('Interdit');
+    }
+}
+
+// Pages
 
 app.get('/', (req, res) => {
     if (req.session.user) {
@@ -36,6 +40,32 @@ app.get('/', (req, res) => {
     }
     res.redirect('/LoginPage/LoginPage.html');
 });
+
+function pageConnecte(req, res, next) {
+    if (req.session.user) {
+        next();
+    } else {
+        res.redirect('/');
+    }
+}
+
+app.get('/Series/serie.html', pageConnecte);
+
+app.get(['/Main.html', '/critiques.html', '/dashboard.html'], pageConnecte, (req, res) => {
+    res.sendFile(path.join(__dirname, '..', req.path));
+});
+
+app.get('/admin.html', (req, res) => {
+    if (!req.session.user || req.session.user.role != 'admin') {
+        return res.redirect('/');
+    }
+    res.sendFile(path.join(__dirname, '../admin.html'));
+});
+
+app.use('/LoginPage', express.static(path.join(__dirname, '../LoginPage')));
+app.use('/Series', express.static(path.join(__dirname, '../Series')));
+
+// Inscription et connexion
 
 app.get('/register', (req, res) => {
     res.sendFile(path.join(__dirname, '../LoginPage/Inscription.html'));
@@ -47,7 +77,6 @@ app.post('/register', async (req, res) => {
     if (!pseudo || !email || !email.includes('@') || !password || password.length < 8) {
         return res.send('Informations invalides. <a href="/register">Retour</a>');
     }
-
     if (pseudo.length > 12) {
         return res.send('Le pseudo doit faire 12 caracteres maximum. <a href="/register">Retour</a>');
     }
@@ -68,35 +97,22 @@ app.post('/register', async (req, res) => {
 
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
-
-    try {
-        const user = await auth.login(email, password);
-        if (!user) {
-            return res.redirect('/LoginPage/LoginPage.html?erreur');
-        }
-        req.session.regenerate((error) => {
-            if (error) {
-                return res.send('Erreur session');
-            }
-            req.session.user = user;
-            res.redirect('/Main.html?bienvenue');
-        });
-    } catch (error) {
-        res.send('Erreur connexion');
+    if (!email || !password) {
+        return res.redirect('/LoginPage/LoginPage.html?erreur');
     }
+
+    const user = await auth.login(email, password);
+    if (!user) {
+        return res.redirect('/LoginPage/LoginPage.html?erreur');
+    }
+
+    req.session.regenerate(() => {
+        req.session.user = user;
+        res.redirect('/Main.html?bienvenue');
+    });
 });
 
-app.get('/Main.html', (req, res) => {
-    if (!req.session.user) {
-        return res.redirect('/');
-    }
-    res.sendFile(path.join(__dirname, '../Main.html'));
-});
-
-app.get('/me', (req, res) => {
-    if (!req.session.user) {
-        return res.status(401).send('Non connecte');
-    }
+app.get('/me', connecte, (req, res) => {
     res.json(req.session.user);
 });
 
@@ -106,24 +122,26 @@ app.post('/logout', (req, res) => {
     });
 });
 
-function connecte(req, res, next) {
-    if (req.session.user) {
-        next();
-    } else {
-        res.status(401).send('Non connecte');
-    }
-}
-
-function admin(req, res, next) {
-    if (req.session.user.role == 'admin') {
-        next();
-    } else {
-        res.status(403).send('Interdit');
-    }
-}
-
 app.use('/api', connecte);
 app.use('/api/admin', admin);
+
+// Critiques
+
+app.get('/api/critiques', async (req, res) => {
+    const sql = "SELECT c.id, c.Title, c.Content, c.Note, c.epingle, c.id_serie, "
+        + "s.titre AS serie, u.pseudo, cat.name AS categorie, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
+        + "FROM Critique c "
+        + "JOIN `User` u ON u.id = c.id_user "
+        + "JOIN Serie s ON s.id = c.id_serie "
+        + "LEFT JOIN Critique_Categorie cc ON cc.id_critique = c.id "
+        + "LEFT JOIN Categorie cat ON cat.id = cc.id_categorie "
+        + "ORDER BY c.epingle DESC, c.id DESC";
+
+    const [critiques] = await db.query(sql);
+    res.json(critiques);
+});
 
 app.get('/api/series/:id/critiques', async (req, res) => {
     const sql = "SELECT c.id, c.id_user, c.Title, c.Content, c.Note, c.epingle, u.pseudo, cat.name AS categorie, "
@@ -140,13 +158,24 @@ app.get('/api/series/:id/critiques', async (req, res) => {
     res.json(critiques);
 });
 
+app.get('/api/mes-critiques', async (req, res) => {
+    const sql = "SELECT c.Title, c.Note, c.Date_Creation, c.id_serie, s.titre AS serie, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
+        + "FROM Critique c "
+        + "JOIN Serie s ON s.id = c.id_serie "
+        + "WHERE c.id_user = ? ORDER BY c.id DESC";
+
+    const [critiques] = await db.query(sql, [req.session.user.id]);
+    res.json(critiques);
+});
+
 app.post('/api/series/:id/critiques', async (req, res) => {
+    const { serie, titre, note, contenu, categorie } = req.body;
+
     if (req.session.user.role == 'user') {
         return res.status(403).send('Seuls les critiques peuvent publier');
     }
-
-    const { serie, titre, note, contenu, categorie } = req.body;
-
     if (!titre || !contenu || note < 1 || note > 5) {
         return res.status(400).send('Titre, critique et note obligatoires');
     }
@@ -156,10 +185,7 @@ app.post('/api/series/:id/critiques', async (req, res) => {
         'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
         [titre, contenu, note, req.session.user.id, req.params.id]
     );
-    await db.query(
-        'INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)',
-        [resultat.insertId, categorie]
-    );
+    await db.query('INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)', [resultat.insertId, categorie]);
     res.send('ok');
 });
 
@@ -194,14 +220,21 @@ app.delete('/api/critiques/:id', async (req, res) => {
     res.send('ok');
 });
 
+app.get('/api/categories', async (req, res) => {
+    const [categories] = await db.query('SELECT id, name FROM Categorie ORDER BY name');
+    res.json(categories);
+});
+
+// Likes
+
 app.post('/api/critiques/:id/vote', async (req, res) => {
     const type = req.body.type;
+    const idUser = req.session.user.id;
+    const idCritique = req.params.id;
+
     if (type != 'like' && type != 'dislike') {
         return res.status(400).send('Vote invalide');
     }
-
-    const idUser = req.session.user.id;
-    const idCritique = req.params.id;
 
     const [votes] = await db.query('SELECT type FROM `Like` WHERE id_user = ? AND id_critique = ?', [idUser, idCritique]);
     await db.query('DELETE FROM `Like` WHERE id_user = ? AND id_critique = ?', [idUser, idCritique]);
@@ -229,14 +262,14 @@ app.get('/api/series/:id/votes', async (req, res) => {
 
 app.post('/api/series/:id/vote', async (req, res) => {
     const type = req.body.type;
+    const idUser = req.session.user.id;
+    const idSerie = req.params.id;
+
     if (type != 'like' && type != 'dislike') {
         return res.status(400).send('Vote invalide');
     }
 
-    await db.query('INSERT IGNORE INTO Serie (id, titre) VALUES (?, ?)', [req.params.id, req.body.serie]);
-
-    const idUser = req.session.user.id;
-    const idSerie = req.params.id;
+    await db.query('INSERT IGNORE INTO Serie (id, titre) VALUES (?, ?)', [idSerie, req.body.serie]);
 
     const [votes] = await db.query('SELECT type FROM Like_Serie WHERE id_user = ? AND id_serie = ?', [idUser, idSerie]);
     await db.query('DELETE FROM Like_Serie WHERE id_user = ? AND id_serie = ?', [idUser, idSerie]);
@@ -247,59 +280,7 @@ app.post('/api/series/:id/vote', async (req, res) => {
     res.send('ok');
 });
 
-app.get('/critiques.html', (req, res) => {
-    if (!req.session.user) {
-        return res.redirect('/');
-    }
-    res.sendFile(path.join(__dirname, '../critiques.html'));
-});
-
-app.get('/api/critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.Title, c.Content, c.Note, c.Date_Creation, c.epingle, c.id_serie, "
-        + "s.titre AS serie, u.pseudo, cat.name AS categorie, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
-        + "FROM Critique c "
-        + "JOIN `User` u ON u.id = c.id_user "
-        + "JOIN Serie s ON s.id = c.id_serie "
-        + "LEFT JOIN Critique_Categorie cc ON cc.id_critique = c.id "
-        + "LEFT JOIN Categorie cat ON cat.id = cc.id_categorie "
-        + "ORDER BY c.epingle DESC, c.id DESC";
-
-    const [critiques] = await db.query(sql);
-    res.json(critiques);
-});
-
-app.get('/dashboard.html', (req, res) => {
-    if (!req.session.user) {
-        return res.redirect('/');
-    }
-    res.sendFile(path.join(__dirname, '../dashboard.html'));
-});
-
-app.get('/api/mes-critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.Title, c.Note, c.Date_Creation, c.id_serie, s.titre AS serie, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
-        + "FROM Critique c "
-        + "JOIN Serie s ON s.id = c.id_serie "
-        + "WHERE c.id_user = ? ORDER BY c.id DESC";
-
-    const [critiques] = await db.query(sql, [req.session.user.id]);
-    res.json(critiques);
-});
-
-app.get('/api/categories', async (req, res) => {
-    const [categories] = await db.query('SELECT id, name FROM Categorie ORDER BY name');
-    res.json(categories);
-});
-
-app.get('/admin.html', (req, res) => {
-    if (!req.session.user || req.session.user.role != 'admin') {
-        return res.redirect('/');
-    }
-    res.sendFile(path.join(__dirname, '../admin.html'));
-});
+// Admin
 
 app.get('/api/admin/users', async (req, res) => {
     const [users] = await db.query('SELECT id, pseudo, email, role FROM `User` ORDER BY id');
@@ -325,26 +306,12 @@ app.delete('/api/admin/users/:id', async (req, res) => {
     res.send('ok');
 });
 
-app.get('/api/admin/critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.Title, c.epingle, s.titre AS serie, u.pseudo "
-        + "FROM Critique c "
-        + "JOIN `User` u ON u.id = c.id_user "
-        + "JOIN Serie s ON s.id = c.id_serie "
-        + "ORDER BY c.id DESC";
-
-    const [critiques] = await db.query(sql);
-    res.json(critiques);
-});
-
-app.delete('/api/admin/critiques/:id', async (req, res) => {
-    await db.query('DELETE FROM Critique WHERE id = ?', [req.params.id]);
-    res.send('ok');
-});
-
 app.post('/api/admin/critiques/:id/epingle', async (req, res) => {
     await db.query('UPDATE Critique SET epingle = NOT epingle WHERE id = ?', [req.params.id]);
     res.send('ok');
 });
+
+// Series (API TMDB)
 
 async function tmdb(url) {
     const reponse = await fetch('https://api.themoviedb.org/3' + url, {

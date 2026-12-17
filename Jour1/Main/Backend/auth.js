@@ -12,7 +12,7 @@ async function login(email, password) {
         'SELECT * FROM `User` WHERE email = ?',
         [email]
     );
-    if (users.length === 0) {
+    if (users.length == 0) {
         return null;
     }
     const user = users[0];
