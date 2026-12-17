@@ -4,6 +4,7 @@ const path = require('path');
 const session = require('express-session');
 const auth = require('./auth');
 const db = require('./db');
+const Critique = require('./Critique');
 const app = express();
 const PORT = 3000;
 
@@ -129,46 +130,15 @@ app.use('/api/admin', admin);
 // Critiques
 
 app.get('/api/critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.Title, c.Content, c.Note, c.epingle, c.id_serie, "
-        + "s.titre AS serie, u.pseudo, cat.name AS categorie, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
-        + "FROM Critique c "
-        + "JOIN `User` u ON u.id = c.id_user "
-        + "JOIN Serie s ON s.id = c.id_serie "
-        + "LEFT JOIN Critique_Categorie cc ON cc.id_critique = c.id "
-        + "LEFT JOIN Categorie cat ON cat.id = cc.id_categorie "
-        + "ORDER BY c.epingle DESC, c.id DESC";
-
-    const [critiques] = await db.query(sql);
-    res.json(critiques);
+    res.json(await Critique.lister());
 });
 
 app.get('/api/series/:id/critiques', async (req, res) => {
-    const sql = "SELECT c.id, c.id_user, c.Title, c.Content, c.Note, c.epingle, u.pseudo, cat.name AS categorie, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes, "
-        + "(SELECT type FROM `Like` WHERE id_critique = c.id AND id_user = ?) AS monVote "
-        + "FROM Critique c "
-        + "JOIN `User` u ON u.id = c.id_user "
-        + "LEFT JOIN Critique_Categorie cc ON cc.id_critique = c.id "
-        + "LEFT JOIN Categorie cat ON cat.id = cc.id_categorie "
-        + "WHERE c.id_serie = ? ORDER BY c.epingle DESC, c.id DESC";
-
-    const [critiques] = await db.query(sql, [req.session.user.id, req.params.id]);
-    res.json(critiques);
+    res.json(await Critique.listerParSerie(req.params.id, req.session.user.id));
 });
 
 app.get('/api/mes-critiques', async (req, res) => {
-    const sql = "SELECT c.Title, c.Note, c.Date_Creation, c.id_serie, s.titre AS serie, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
-        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
-        + "FROM Critique c "
-        + "JOIN Serie s ON s.id = c.id_serie "
-        + "WHERE c.id_user = ? ORDER BY c.id DESC";
-
-    const [critiques] = await db.query(sql, [req.session.user.id]);
-    res.json(critiques);
+    res.json(await Critique.listerParUser(req.session.user.id));
 });
 
 app.post('/api/series/:id/critiques', async (req, res) => {
@@ -181,21 +151,13 @@ app.post('/api/series/:id/critiques', async (req, res) => {
         return res.status(400).send('Titre, critique et note obligatoires');
     }
 
-    await db.query('INSERT IGNORE INTO Serie (id, titre) VALUES (?, ?)', [req.params.id, serie]);
-    const [resultat] = await db.query(
-        'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
-        [titre, contenu, note, req.session.user.id, req.params.id]
-    );
-    await db.query('INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)', [resultat.insertId, categorie]);
+    await Critique.creer(titre, contenu, note, req.session.user.id, req.params.id, serie, categorie);
     res.send('ok');
 });
 
 async function peutModifier(req) {
-    const [critiques] = await db.query('SELECT id_user FROM Critique WHERE id = ?', [req.params.id]);
-    if (critiques.length == 0) {
-        return false;
-    }
-    return critiques[0].id_user == req.session.user.id || req.session.user.role == 'admin';
+    const auteur = await Critique.auteur(req.params.id);
+    return auteur != null && (auteur == req.session.user.id || req.session.user.role == 'admin');
 }
 
 app.put('/api/critiques/:id', async (req, res) => {
@@ -208,7 +170,7 @@ app.put('/api/critiques/:id', async (req, res) => {
         return res.status(403).send('Tu ne peux pas modifier cette critique');
     }
 
-    await db.query('UPDATE Critique SET Title = ?, Content = ?, Note = ? WHERE id = ?', [titre, contenu, note, req.params.id]);
+    await Critique.modifier(req.params.id, titre, contenu, note);
     res.send('ok');
 });
 
@@ -217,7 +179,7 @@ app.delete('/api/critiques/:id', async (req, res) => {
         return res.status(403).send('Tu ne peux pas supprimer cette critique');
     }
 
-    await db.query('DELETE FROM Critique WHERE id = ?', [req.params.id]);
+    await Critique.supprimer(req.params.id);
     res.send('ok');
 });
 
@@ -308,7 +270,7 @@ app.delete('/api/admin/users/:id', async (req, res) => {
 });
 
 app.post('/api/admin/critiques/:id/epingle', async (req, res) => {
-    await db.query('UPDATE Critique SET epingle = NOT epingle WHERE id = ?', [req.params.id]);
+    await Critique.epingler(req.params.id);
     res.send('ok');
 });
 
