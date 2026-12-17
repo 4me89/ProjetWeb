@@ -247,6 +247,29 @@ app.post('/api/series/:id/vote', async (req, res) => {
     res.send('ok');
 });
 
+app.get('/critiques.html', (req, res) => {
+    if (!req.session.user) {
+        return res.redirect('/');
+    }
+    res.sendFile(path.join(__dirname, '../critiques.html'));
+});
+
+app.get('/api/critiques', async (req, res) => {
+    const sql = "SELECT c.id, c.Title, c.Content, c.Note, c.Date_Creation, c.epingle, c.id_serie, "
+        + "s.titre AS serie, u.pseudo, cat.name AS categorie, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'like') AS likes, "
+        + "(SELECT COUNT(*) FROM `Like` WHERE id_critique = c.id AND type = 'dislike') AS dislikes "
+        + "FROM Critique c "
+        + "JOIN `User` u ON u.id = c.id_user "
+        + "JOIN Serie s ON s.id = c.id_serie "
+        + "LEFT JOIN Critique_Categorie cc ON cc.id_critique = c.id "
+        + "LEFT JOIN Categorie cat ON cat.id = cc.id_categorie "
+        + "ORDER BY c.epingle DESC, c.id DESC";
+
+    const [critiques] = await db.query(sql);
+    res.json(critiques);
+});
+
 app.get('/dashboard.html', (req, res) => {
     if (!req.session.user) {
         return res.redirect('/');
