@@ -56,7 +56,9 @@ class Critique {
             'INSERT INTO Critique (Title, Content, Note, Date_Creation, id_user, id_serie) VALUES (?, ?, ?, CURDATE(), ?, ?)',
             [titre, contenu, note, idUser, idSerie]
         );
-        await db.query('INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)', [resultat.insertId, idCategorie]);
+        if (idCategorie) {
+            await db.query('INSERT INTO Critique_Categorie (id_critique, id_categorie) VALUES (?, ?)', [resultat.insertId, idCategorie]);
+        }
     }
 
     static async modifier(id, titre, contenu, note) {

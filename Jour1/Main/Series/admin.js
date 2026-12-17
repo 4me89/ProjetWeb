@@ -46,11 +46,16 @@ async function afficherCritiques() {
 }
 
 async function changerRole(id, role) {
-    await fetch('/api/admin/users/' + id + '/role', {
+    const reponse = await fetch('/api/admin/users/' + id + '/role', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: role })
     });
+
+    if (!reponse.ok) {
+        alert(await reponse.text());
+        afficherUsers();
+    }
 }
 
 async function supprimerUser(id) {

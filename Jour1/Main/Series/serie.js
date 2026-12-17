@@ -26,7 +26,9 @@ async function afficherSerie() {
     document.getElementById('titre').textContent = serie.name;
     document.getElementById('annee').textContent = serie.first_air_date;
     document.getElementById('resume').textContent = serie.overview || 'Pas de description.';
-    document.getElementById('affiche').src = 'https://image.tmdb.org/t/p/w500' + serie.poster_path;
+    if (serie.poster_path) {
+        document.getElementById('affiche').src = 'https://image.tmdb.org/t/p/w500' + serie.poster_path;
+    }
 
     afficherCategories();
     afficherVotesSerie();

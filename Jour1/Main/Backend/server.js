@@ -74,7 +74,9 @@ app.get('/register', (req, res) => {
 });
 
 app.post('/register', async (req, res) => {
-    const { pseudo, email, password, password2 } = req.body;
+    const { password, password2 } = req.body;
+    const pseudo = (req.body.pseudo || '').trim();
+    const email = (req.body.email || '').trim();
 
     if (!pseudo || !email || !email.includes('@') || !password || password.length < 8) {
         return res.send('Informations invalides. <a href="/register">Retour</a>');
@@ -87,7 +89,7 @@ app.post('/register', async (req, res) => {
     }
 
     try {
-        await auth.register(pseudo.trim(), email.trim(), password);
+        await auth.register(pseudo, email, password);
         res.redirect('/');
     } catch (error) {
         if (error.code == 'ER_DUP_ENTRY') {
@@ -103,7 +105,7 @@ app.post('/login', async (req, res) => {
         return res.redirect('/LoginPage/LoginPage.html?erreur');
     }
 
-    const user = await auth.login(email, password);
+    const user = await auth.login(email.trim(), password);
     if (!user) {
         return res.redirect('/LoginPage/LoginPage.html?erreur');
     }
@@ -147,8 +149,11 @@ app.post('/api/series/:id/critiques', async (req, res) => {
     if (req.session.user.role == 'user') {
         return res.status(403).send('Seuls les critiques peuvent publier');
     }
-    if (!titre || !contenu || note < 1 || note > 5) {
+    if (!titre || !contenu || !(note >= 1 && note <= 5)) {
         return res.status(400).send('Titre, critique et note obligatoires');
+    }
+    if (titre.length > 50) {
+        return res.status(400).send('Le titre doit faire 50 caracteres maximum');
     }
 
     await Critique.creer(titre, contenu, note, req.session.user.id, req.params.id, serie, categorie);
@@ -163,7 +168,7 @@ async function peutModifier(req) {
 app.put('/api/critiques/:id', async (req, res) => {
     const { titre, contenu, note } = req.body;
 
-    if (!titre || !contenu || note < 1 || note > 5) {
+    if (!titre || !contenu || !(note >= 1 && note <= 5) || titre.length > 50) {
         return res.status(400).send('Informations invalides');
     }
     if (!(await peutModifier(req))) {
@@ -255,6 +260,9 @@ app.post('/api/admin/users/:id/role', async (req, res) => {
     if (role != 'user' && role != 'critique' && role != 'admin') {
         return res.status(400).send('Role invalide');
     }
+    if (req.params.id == req.session.user.id) {
+        return res.status(400).send('Tu ne peux pas changer ton propre role');
+    }
 
     await db.query('UPDATE `User` SET role = ? WHERE id = ?', [role, req.params.id]);
     res.send('ok');
@@ -285,12 +293,12 @@ async function tmdb(url) {
 
 app.get('/api/tmdb/populaires', async (req, res) => {
     const data = await tmdb('/tv/popular?language=fr-FR');
-    res.json(data.results);
+    res.json(data.results || []);
 });
 
 app.get('/api/tmdb/recherche', async (req, res) => {
     const data = await tmdb('/search/tv?language=fr-FR&query=' + encodeURIComponent(req.query.q));
-    res.json(data.results);
+    res.json(data.results || []);
 });
 
 app.get('/api/tmdb/series/:id', async (req, res) => {
