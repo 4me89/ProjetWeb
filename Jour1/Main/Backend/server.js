@@ -2,11 +2,20 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
+const { rateLimit } = require('express-rate-limit');
 const auth = require('./auth');
 const db = require('./db');
 const Critique = require('./Critique');
 const app = express();
 const PORT = 3000;
+
+app.disable('x-powered-by');
+
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+});
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -15,7 +24,7 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
     rolling: true,
-    cookie: { maxAge: 3600000 }
+    cookie: { maxAge: 3600000, sameSite: 'lax' }
 }));
 
 function connecte(req, res, next) {
@@ -53,7 +62,14 @@ function pageConnecte(req, res, next) {
 
 app.get('/Series/serie.html', pageConnecte);
 
-app.get(['/Main.html', '/critiques.html', '/dashboard.html'], pageConnecte, (req, res) => {
+app.get('/dashboard.html', pageConnecte, (req, res) => {
+    if (req.session.user.role == 'user') {
+        return res.redirect('/Main.html');
+    }
+    res.sendFile(path.join(__dirname, '../dashboard.html'));
+});
+
+app.get(['/Main.html', '/critiques.html'], pageConnecte, (req, res) => {
     res.sendFile(path.join(__dirname, '..', req.path));
 });
 
@@ -99,7 +115,13 @@ app.post('/register', async (req, res) => {
     }
 });
 
-app.post('/login', async (req, res) => {
+const limiteLogin = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    message: 'Trop de tentatives, reessaie dans 15 minutes.'
+});
+
+app.post('/login', limiteLogin, async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) {
         return res.redirect('/LoginPage/LoginPage.html?erreur');
@@ -302,12 +324,24 @@ app.get('/api/tmdb/recherche', async (req, res) => {
 });
 
 app.get('/api/tmdb/series/:id', async (req, res) => {
+    if (!/^[0-9]+$/.test(req.params.id)) {
+        return res.json({});
+    }
     const data = await tmdb('/tv/' + req.params.id + '?language=fr-FR');
     if (!data.overview) {
         const anglais = await tmdb('/tv/' + req.params.id + '?language=en-US');
         data.overview = anglais.overview;
     }
     res.json(data);
+});
+
+app.use((req, res) => {
+    res.status(404).send('Page introuvable. <a href="/">Retour</a>');
+});
+
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).send('Erreur serveur. <a href="/">Retour</a>');
 });
 
 app.listen(PORT, '127.0.0.1', () => {

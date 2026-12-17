@@ -12,7 +12,7 @@ async function chargerCategories() {
 
     const select = document.getElementById('filtre-categorie');
     for (const categorie of categories) {
-        select.innerHTML += `<option value="${categorie.name}">${categorie.name}</option>`;
+        select.append(new Option(categorie.name, categorie.name));
     }
 }
 

@@ -15,14 +15,17 @@ async function afficherSeries(url) {
             continue;
         }
 
-        zone.innerHTML += `
-            <div class="col-6 col-md-3">
-                <a href="/Series/serie.html?id=${serie.id}" class="text-light text-decoration-none">
-                    <img src="https://image.tmdb.org/t/p/w342${serie.poster_path}" class="img-fluid rounded">
-                    <p>${serie.name}</p>
-                </a>
-            </div>
+        const colonne = document.createElement('div');
+        colonne.className = 'col-6 col-md-3';
+        colonne.innerHTML = `
+            <a href="/Series/serie.html?id=${serie.id}" class="text-light text-decoration-none">
+                <img src="https://image.tmdb.org/t/p/w342${serie.poster_path}" class="img-fluid rounded">
+                <p></p>
+            </a>
         `;
+        colonne.querySelector('p').textContent = serie.name;
+        colonne.querySelector('img').alt = serie.name;
+        zone.append(colonne);
     }
 }
 

@@ -41,7 +41,7 @@ async function afficherCategories() {
 
     const select = document.getElementById('categories');
     for (const categorie of categories) {
-        select.innerHTML += `<option value="${categorie.id}">${categorie.name}</option>`;
+        select.append(new Option(categorie.name, categorie.id));
     }
 }
 
