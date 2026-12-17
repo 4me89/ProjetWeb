@@ -20,7 +20,11 @@
 
     <main class="container py-4">
         <div id="bienvenue" class="alert alert-success d-none"></div>
-        <h2 class="mb-4">Séries populaires</h2>
+        <form id="form-recherche" class="d-flex gap-2 mb-4">
+            <input type="search" name="recherche" class="form-control" placeholder="Rechercher une série...">
+            <button type="submit" class="btn btn-danger">Rechercher</button>
+        </form>
+        <h2 id="titre-liste" class="mb-4">Séries populaires</h2>
         <div id="series" class="row g-4"></div>
     </main>
 

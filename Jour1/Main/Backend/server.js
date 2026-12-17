@@ -325,6 +325,11 @@ app.get('/api/tmdb/populaires', async (req, res) => {
     res.json(data.results);
 });
 
+app.get('/api/tmdb/recherche', async (req, res) => {
+    const data = await tmdb('/search/tv?language=fr-FR&query=' + encodeURIComponent(req.query.q));
+    res.json(data.results);
+});
+
 app.get('/api/tmdb/series/:id', async (req, res) => {
     const data = await tmdb('/tv/' + req.params.id + '?language=fr-FR');
     if (!data.overview) {
