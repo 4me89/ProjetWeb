@@ -51,7 +51,6 @@ CREATE TABLE `Critique_Categorie` (
 );
 
 
-
 CREATE TABLE `Like_Serie`(
     id_user int NOT NULL,
     id_serie int NOT NULL,
